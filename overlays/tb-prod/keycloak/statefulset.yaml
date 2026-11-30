@@ -37,6 +37,8 @@ spec:
               value: https://auth.tb.pro
             - name: KC_HOSTNAME_ADMIN
               value: https://keycloak-customer-admin.tail2726a2.ts.net
+            - name: KC_PROXY_TRUSTED_ADDRESSES
+              value: 10.130.0.0/20,10.130.16.0/20
             - name: KC_DB_URL_HOST
               value: null
               valueFrom:
