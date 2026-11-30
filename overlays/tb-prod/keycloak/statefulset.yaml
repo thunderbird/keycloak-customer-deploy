@@ -10,10 +10,25 @@ metadata:
   namespace: keycloak-customer
 spec:
   replicas: 2
+  updateStrategy:
+    rollingUpdate:
+      partition: 1
   template:
     spec:
       containers:
         - name: keycloak
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              if ! sha256sum --check --status <<<'34d020b58bc87999aa4229c695aaad5c6b62b1d26888eddb2ecdfa068c7bb450  /scripts/entry.sh'; then
+                printf '%s\n' 'Unexpected Keycloak entrypoint. Review the tb-prod startup override before promoting this image.' >&2
+                exit 1
+              fi
+              entrypoint="$(sed -e 's|^SCRIPT_DIR=.*|SCRIPT_DIR=/scripts|' \
+                                -e 's| --proxy-headers forwarded||' /scripts/entry.sh)"
+              exec /bin/bash -c "$entrypoint" /scripts/entry.sh "$@"
+            - --
           resources:
             requests:
               cpu: 500m
@@ -22,6 +37,8 @@ spec:
               value: https://auth.tb.pro
             - name: KC_HOSTNAME_ADMIN
               value: https://keycloak-customer-admin.tail2726a2.ts.net
+            - name: KC_PROXY_TRUSTED_ADDRESSES
+              value: 10.130.0.0/20,10.130.16.0/20
             - name: KC_DB_URL_HOST
               value: null
               valueFrom:
