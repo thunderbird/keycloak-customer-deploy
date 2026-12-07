@@ -35,7 +35,7 @@ configMapGenerator:
 images:
 - name: REPLACE_MZLA_ECR/keycloak-customer
   newName: ghcr.io/thunderbird/thunderbird-accounts-keycloak
-  digest: sha256:5114f48c7b45432453369c479139ce84e2bcdb62ab2a6977bbff49e95b39b05a
+  digest: sha256:c8666531b0033b7bbcce9b20c4b2b62bbbd7ccd33d02d06ad6ff4b6544e9c847
 patches:
 # Keycloak workload: public + tailnet admin hostnames + Neon branch DB host
 - path: keycloak/statefulset.yaml
