@@ -7,13 +7,15 @@ metadata:
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    # After wave-0 hooks, which may change the master issuer this Job authenticates against.
+    argocd.argoproj.io/sync-wave: "1"
 spec:
   backoffLimit: 3
   activeDeadlineSeconds: 300
   template:
     metadata:
       labels:
-        # Not keycloak-customer: the Services and the SecurityGroupPolicy select that label.
+        # Not keycloak-customer: the Services, the PDB and the SecurityGroupPolicy select that label.
         app.kubernetes.io/name: keycloak-accounts-client
     spec:
       restartPolicy: Never
@@ -49,7 +51,7 @@ spec:
             - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
               value: "true"
             - name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT
-              value: 120s
+              value: 60s
             - name: KEYCLOAK_REALM
               value: master
             - name: KEYCLOAK_GRANTTYPE
@@ -63,11 +65,15 @@ spec:
                   key: client-secret
             - name: IMPORT_FILES_LOCATIONS
               value: /config-cli/tbpro-accounts-client.yaml
-            # Without no-delete, config-cli deletes every tbpro client not in the file.
+            # Leave tbpro clients that are not in the file alone.
             - name: IMPORT_MANAGED_CLIENT
               value: no-delete
             - name: IMPORT_CACHE_ENABLED
               value: "false"
+            # Own remote-state and checksum attributes, apart from the image's startup imports
+            # (cache key `default`), which also declare thunderbird-accounts.
+            - name: IMPORT_CACHE_KEY
+              value: accounts-client
           command:
             - /bin/bash
             - -euc

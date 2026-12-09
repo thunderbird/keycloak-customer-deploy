@@ -91,6 +91,9 @@ tb-dev also uses `mzla/tb-dev/keycloak-customer-admin-client` (`{client-secret}`
 keycloak-config-cli auth (the `tb-accounts-admin` service account) — see
 [docs/dev-realm-redirect-uris.md](docs/dev-realm-redirect-uris.md) for the codified
 `thunderbird-accounts` client reconcile that keeps tb-dev config across Neon resets.
+tb-prod uses `mzla/tb-prod/keycloak-customer-admin-client` the same way: a PostSync Job
+(`keycloak/accounts-client-job.yaml`) applies the client's `redirectUris` and `webOrigins`
+after each sync and does nothing at 0 replicas.
 `mzla/shared-services/cloudflare-operator` already exists (read cross-account; used by the cutover Cloudflare resources).
 
 ## Not yet included (cutover follow-ups, #142)
