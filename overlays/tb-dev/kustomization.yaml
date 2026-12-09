@@ -12,6 +12,8 @@ resources:
 - keycloak/securitygrouppolicy.yaml
 # tb-accounts-admin service-account client secret (keycloak-config-cli auth)
 - keycloak/admin-client-externalsecret.yaml
+components:
+- ../../components/accounts-client-job
 # Codified tbpro thunderbird-accounts client config, mounted into the keycloak pod
 # (see keycloak/statefulset.yaml volumes) and reconciled at startup by
 # apply-client-config.sh. Hash-suffixed so an edit rolls the pods.
@@ -64,3 +66,15 @@ patches:
     - op: replace
       path: /spec/data/1/remoteRef/key
       value: mzla/tb-dev/keycloak-customer-admin
+# The accounts client Job skips when the StatefulSet is scaled to 0.
+replacements:
+- source:
+    kind: StatefulSet
+    name: keycloak-customer
+    fieldPath: spec.replicas
+  targets:
+  - select:
+      kind: Job
+      name: keycloak-accounts-client
+    fieldPaths:
+    - spec.template.spec.containers.[name=config-cli].env.[name=REPLICAS].value
