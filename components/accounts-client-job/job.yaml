@@ -1,0 +1,94 @@
+# Applies the overlay's realm-config/tbpro-accounts-client.yaml with keycloak-config-cli after every sync.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-accounts-client
+  namespace: keycloak-customer
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    # After wave-0 hooks, which may change the master issuer this Job authenticates against.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        # Not keycloak-customer: the Services, the PDB and the SecurityGroupPolicy select that label.
+        app.kubernetes.io/name: keycloak-accounts-client
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        role: general
+        kubernetes.io/arch: arm64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: config-cli
+          image: REPLACE_MZLA_ECR/keycloak-customer
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          env:
+            # kustomization.yaml `replacements` fills this from the StatefulSet.
+            - name: REPLICAS
+              value: "FROM_STATEFULSET"
+            - name: KEYCLOAK_URL
+              value: http://keycloak-customer.keycloak-customer.svc.cluster.local
+            - name: KEYCLOAK_AVAILABILITYCHECK_ENABLED
+              value: "true"
+            - name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT
+              value: 60s
+            - name: KEYCLOAK_REALM
+              value: master
+            - name: KEYCLOAK_GRANTTYPE
+              value: client_credentials
+            - name: KEYCLOAK_CLIENTID
+              value: tb-accounts-admin
+            - name: KEYCLOAK_CLIENTSECRET
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-customer-admin-client
+                  key: client-secret
+            - name: IMPORT_FILES_LOCATIONS
+              value: /config-cli/tbpro-accounts-client.yaml
+            # Leave tbpro clients that are not in the file alone.
+            - name: IMPORT_MANAGED_CLIENT
+              value: no-delete
+            - name: IMPORT_CACHE_ENABLED
+              value: "false"
+            # Own remote-state and checksum attributes, apart from the image's startup imports
+            # (cache key `default`), which also declare thunderbird-accounts.
+            - name: IMPORT_CACHE_KEY
+              value: accounts-client
+          command:
+            - /bin/bash
+            - -euc
+          args:
+            - |
+              if [ "$REPLICAS" -eq 0 ]; then
+                echo "Keycloak is scaled to 0: nothing to do"
+                exit 0
+              fi
+              exec java -XX:MaxRAMPercentage=75 -jar /opt/keycloak/keycloak-config-cli.jar
+          volumeMounts:
+            - name: realm-config
+              mountPath: /config-cli
+              readOnly: true
+      volumes:
+        - name: realm-config
+          configMap:
+            name: keycloak-realm-config
