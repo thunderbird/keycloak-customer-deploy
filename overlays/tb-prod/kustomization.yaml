@@ -1,22 +1,29 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: keycloak-customer
-# tb-prod is currently a TAILNET-ONLY validation deployment against the isolated
-# mzla-tb-prod Neon branch (mirrors tb-dev). The public-cutover resources
-# (keycloak/cloudflare-tunnel.yaml, keycloak/cloudflare-externalsecret.yaml,
-# keycloak/tailscale-admin-ingress.yaml) and the 3-replica / minAvailable-2 PDB
-# patch (keycloak/pdb.yaml) are kept in this directory but intentionally NOT
-# referenced yet -- they are wired in at the prod cutover (#142).
+# The ALB in keycloak/public-ingress.yaml replaces the Cloudflare tunnel
+# (keycloak/cloudflare-tunnel.yaml, keycloak/cloudflare-externalsecret.yaml);
+# those files and the 3-replica / minAvailable-2 PDB patch (keycloak/pdb.yaml)
+# stay unreferenced.
 resources:
 - ../../bases
+- keycloak/public-ingress.yaml
 - keycloak/tailscale-ingress.yaml
+- keycloak/tailscale-admin-ingress.yaml
 - keycloak/securitygrouppolicy.yaml
+- keycloak/admin-client-externalsecret.yaml
+components:
+- ../../components/accounts-client-job
+configMapGenerator:
+- name: keycloak-realm-config
+  files:
+  - keycloak/realm-config/tbpro-accounts-client.yaml
 images:
 - name: REPLACE_MZLA_ECR/keycloak-customer
   newName: ghcr.io/thunderbird/thunderbird-accounts-keycloak
-  digest: sha256:253c3c0d1585eef9764726dd116bd1a78e252bc199f0f405a808d9088f85bb26
+  digest: sha256:792d59b7bfd0f7c019cb45723b36fa660713d13a28c67e730e32a1589c8895dd
 patches:
-# Keycloak workload: tailnet hostname + Neon branch DB host, 2 replicas
+# Keycloak workload: public and admin hostnames, legacy DB host, admin client
 - path: keycloak/statefulset.yaml
 # ExternalSecret remoteRef keys -> mzla/tb-prod/*
 - target:
@@ -31,6 +38,13 @@ patches:
     - op: replace
       path: /spec/data/1/remoteRef/key
       value: mzla/tb-prod/keycloak-customer-db
+    - op: add
+      path: /spec/data/-
+      value:
+        secretKey: host
+        remoteRef:
+          key: mzla/tb-prod/keycloak-customer-db
+          property: host
 - target:
     group: external-secrets.io
     version: v1
@@ -43,3 +57,15 @@ patches:
     - op: replace
       path: /spec/data/1/remoteRef/key
       value: mzla/tb-prod/keycloak-customer-admin
+# The accounts client Job skips when the StatefulSet is scaled to 0.
+replacements:
+- source:
+    kind: StatefulSet
+    name: keycloak-customer
+    fieldPath: spec.replicas
+  targets:
+  - select:
+      kind: Job
+      name: keycloak-accounts-client
+    fieldPaths:
+    - spec.template.spec.containers.[name=config-cli].env.[name=REPLICAS].value
