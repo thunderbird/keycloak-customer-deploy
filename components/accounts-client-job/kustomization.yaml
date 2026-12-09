@@ -1,0 +1,7 @@
+# PostSync Job that applies the overlay's keycloak-realm-config/tbpro-accounts-client.yaml
+# with keycloak-config-cli. The overlay ships that ConfigMap and fills the Job's REPLICAS
+# from the StatefulSet with a `replacements` entry.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+- job.yaml

@@ -12,7 +12,8 @@ resources:
 - keycloak/tailscale-admin-ingress.yaml
 - keycloak/securitygrouppolicy.yaml
 - keycloak/admin-client-externalsecret.yaml
-- keycloak/accounts-client-job.yaml
+components:
+- ../../components/accounts-client-job
 configMapGenerator:
 - name: keycloak-realm-config
   files:

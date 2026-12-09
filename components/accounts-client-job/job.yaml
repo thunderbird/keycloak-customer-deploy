@@ -1,4 +1,4 @@
-# Applies realm-config/tbpro-accounts-client.yaml with keycloak-config-cli after every sync.
+# Applies the overlay's realm-config/tbpro-accounts-client.yaml with keycloak-config-cli after every sync.
 apiVersion: batch/v1
 kind: Job
 metadata:
