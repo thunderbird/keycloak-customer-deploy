@@ -20,7 +20,7 @@ configMapGenerator:
 images:
 - name: REPLACE_MZLA_ECR/keycloak-customer
   newName: ghcr.io/thunderbird/thunderbird-accounts-keycloak
-  digest: sha256:7e75edaff5bcf6927e245acb4c28b20d75927d01a409661aa7ce11449e222db2
+  digest: sha256:ce540829db71d83082cf034318d4bde039f3004e5404817b441d8984813b15f4
 patches:
 - path: keycloak/statefulset.yaml
 - target:
