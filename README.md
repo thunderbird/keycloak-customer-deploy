@@ -94,7 +94,8 @@ keycloak-config-cli auth (the `tb-accounts-admin` service account) — see
 Every overlay also runs a PostSync Job (`components/accounts-client-job`) that applies its
 `keycloak/realm-config/tbpro-accounts-client.yaml` after each sync, with the same service
 account, and does nothing at 0 replicas. tb-dev and tb-stage apply the same file at pod start
-too; tb-prod's file holds only the client's `redirectUris` and `webOrigins`.
+too; tb-prod's file holds only the client's `redirectUris` and `webOrigins`, plus the
+`synthetic-canary` client for the outside sign-in probe.
 `mzla/shared-services/cloudflare-operator` already exists (read cross-account; used by the cutover Cloudflare resources).
 
 ## Not yet included (cutover follow-ups, #142)
